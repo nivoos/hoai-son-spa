@@ -78,7 +78,6 @@ To use a cell written elsewhere: `call = SendMessage { provider: …, to: …, t
 - The versions of the packages this example needs (`@starci/nivoos-sdk`, `@starci/nivoos-capabilities`, `@starci/nivoos-provider-templates`, `@starci/nivoos-cli`) and the compiler are **not on npm**. `npm install` in this folder fails today.
 - Without a NIVO server you can read the files, but not run a workflow.
 - There are no flow tests yet.
-- The booking rule is simple: it counts bookings that start at the same time, not ones that overlap.
 - The accounts and ids are placeholders. The embeddings address points at your own machine. Before publishing a post, put the Page account into the settings of the step `publish`.
 
 ---

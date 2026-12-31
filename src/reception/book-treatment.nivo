@@ -16,6 +16,7 @@ type BookingWish {
 type Hour {
     free          = bool()
     treatmentName = text(120)
+    minutes       = int(15, 240)
     taken         = int(0)
 }
 
@@ -44,7 +45,6 @@ workflow book-treatment {
             data      = BookingWish
             whenToUse = "Khi khách đã chọn dịch vụ, ngày và giờ."
         }
-        # A simple rule: it counts bookings that start at the same time, not ones that overlap.
         cell    = check-hour
         version = 1
         icon    = "read-data"
@@ -57,17 +57,24 @@ workflow book-treatment {
         settings {
             beds = int(1, 20, 3)
         }
-        reads = ["object.query", "object.count"]
+        reads = ["object.query"]
 
         run(input, reach) {
             const listed = reach.objects(Treatment).query({ where: { code: input.treatment, active: true }, limit: 1 })
             if (listed.error) throw listed.error
             const found = listed.result.items[0]?.values
             if (found === undefined) return reach.stop({ vi: `Không có dịch vụ mã ${input.treatment}.`, en: `There is no treatment with the code ${input.treatment}.` })
-            const counted = reach.objects(Booking).count({ where: { day: input.day, time: input.time, status: "booked" } })
-            if (counted.error) throw counted.error
-            const taken = counted.result.count
-            return { free: taken < reach.settings.beds, treatmentName: found.name, taken }
+            // minutes since midnight, so two visits can be compared
+            const clock = (time: string): number => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
+            if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time)) return reach.stop({ vi: "Giờ viết theo dạng 09:30.", en: "Write the time as 09:30." })
+            const start = clock(input.time)
+            const end = start + found.minutes
+            const day = reach.objects(Booking).query({ where: { day: input.day, status: "booked" }, limit: 100 })
+            if (day.error) throw day.error
+            if (day.result.items.length === 100) return reach.stop({ vi: "Ngày này quá nhiều lịch, cần người xem.", en: "Too many bookings that day: a person has to look." })
+            // two visits overlap when each one starts before the other ends
+            const taken = day.result.items.filter(({ values }) => start < clock(values.time) + values.minutes && end > clock(values.time)).length
+            return { free: taken < reach.settings.beds, treatmentName: found.name, minutes: found.minutes, taken }
         }
 
         into = hour
@@ -87,7 +94,7 @@ workflow book-treatment {
         choice refuse = { vi: "Hẹn giờ khác", en: "Another hour" }
         row { vi: "Khách", en: "Guest" } = state.guest
         row { vi: "Ngày giờ", en: "When" } = `${state.day} ${state.time}`
-        row { vi: "Đã có", en: "Already booked" } = String(state.hour.taken)
+        row { vi: "Lịch trùng giờ", en: "Bookings at that time" } = String(state.hour.taken)
         timeout = 1h
         next    = after-full
     }
@@ -109,6 +116,7 @@ workflow book-treatment {
             guest     = state.guest
             phone     = state.phone
             treatment = state.hour.treatmentName
+            minutes   = state.hour.minutes
             day       = state.day
             time      = state.time
             provider  = state.provider

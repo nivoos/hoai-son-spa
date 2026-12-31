@@ -19,6 +19,7 @@ object Booking {
     field guest { vi: "Khách", en: "Guest" } = text(1, 120)
     field phone { vi: "Số điện thoại", en: "Phone" } indexed = text(6, 20)
     field treatment { vi: "Dịch vụ", en: "Treatment" } = text(1, 120)
+    field minutes { vi: "Số phút", en: "Minutes" } = int(15, 240)
     field day { vi: "Ngày", en: "Day" } indexed = text(10, 10)
     field time { vi: "Giờ", en: "Time" } indexed = text(5, 5)
     field provider { vi: "Kênh", en: "Channel" } = text(0, 40)
