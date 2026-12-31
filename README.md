@@ -80,6 +80,7 @@ To use a cell written elsewhere: `call = SendMessage { provider: …, to: …, t
 - The versions of the packages this example needs (`@starci/nivoos-sdk`, `@starci/nivoos-capabilities`, `@starci/nivoos-provider-templates`, `@starci/nivoos-cli`) and the compiler are **not on npm**. `npm install` in this folder fails today.
 - Without a NIVO server you can read the files, but not run a workflow.
 - There are no flow tests yet.
+- Two booking requests for the same hour in the same second could both get through: the check reads first and writes after.
 - The accounts and ids are placeholders. The embeddings address points at your own machine. Before publishing a post, put the Page account into the settings of the step `publish`.
 
 ---
@@ -101,3 +102,5 @@ nivoos package build build/package.ts --out seed --published none
 ```
 
 Người ngoài hiện chưa chạy được: các gói cần dùng chưa có trên npm, và muốn chạy quy trình thì phải có máy chủ NIVO. Bạn vẫn đọc được toàn bộ mã trong `src/` để biết cách viết.
+
+Còn một chỗ chưa chặn: hai yêu cầu đặt cùng giờ đến đúng một lúc vẫn có thể được ghi cả hai, vì quy trình kiểm tra trước rồi mới ghi.
