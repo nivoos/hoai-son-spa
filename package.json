@@ -8,7 +8,7 @@
   "scripts": {
     "compile": "nivo compile src --out build",
     "check": "nivo check src",
-    "seed": "nivoos package build build/package.ts --out seed"
+    "seed": "nivoos package build build/package.ts --out seed --published none"
   },
   "dependencies": {
     "@starci/nivoos-capabilities": "0.1.0",

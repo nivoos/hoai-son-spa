@@ -1,7 +1,7 @@
 # Hoài Sơn Spa
 
-**An invented example.** There is no such spa: the people, the prices, the phone numbers and the messages are all made up.
-**Đây là ví dụ hư cấu.** Không có spa nào như vậy: người, giá, số điện thoại và tin nhắn đều do chúng tôi nghĩ ra.
+**An invented example.** There is no such spa: the people, the prices and the messages are all made up.
+**Đây là ví dụ hư cấu.** Không có spa nào như vậy: người, giá và tin nhắn đều do chúng tôi nghĩ ra.
 
 A small NIVO package written in the `.nivo` language: blocks say what exists (tables, agents, workflows), and the code inside `run` is plain TypeScript.
 
@@ -43,7 +43,7 @@ src/
 ```bash
 nivo check src                     # faults, at the line of the .nivo file
 nivo compile src --out build       # .nivo -> TypeScript
-nivoos package build build/package.ts --out seed
+nivoos package build build/package.ts --out seed --published none
 ```
 
 `nivo` is the [nivo-compiler](https://github.com/nivoos/nivo-compiler). `nivoos` is the NIVO author CLI.
@@ -78,6 +78,7 @@ To use a cell written elsewhere: `call = SendMessage { provider: …, to: …, t
 - The versions of the packages this example needs (`@starci/nivoos-sdk`, `@starci/nivoos-capabilities`, `@starci/nivoos-provider-templates`, `@starci/nivoos-cli`) and the compiler are **not on npm**. `npm install` in this folder fails today.
 - Without a NIVO server you can read the files, but not run a workflow.
 - There are no flow tests yet.
+- The booking rule is simple: it counts bookings that start at the same time, not ones that overlap.
 - The accounts and ids are placeholders. The embeddings address points at your own machine. Before publishing a post, put the Page account into the settings of the step `publish`.
 
 ---
@@ -93,7 +94,7 @@ Ba lệnh:
 ```bash
 nivo check src                     # báo lỗi đúng dòng trong file .nivo
 nivo compile src --out build       # dịch ra TypeScript
-nivoos package build build/package.ts --out seed
+nivoos package build build/package.ts --out seed --published none
 ```
 
 Người ngoài hiện chưa chạy được: các gói cần dùng chưa có trên npm, và muốn chạy quy trình thì phải có máy chủ NIVO. Bạn vẫn đọc được toàn bộ mã trong `src/` để biết cách viết.

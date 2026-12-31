@@ -44,6 +44,7 @@ workflow book-treatment {
             data      = BookingWish
             whenToUse = "Khi khách đã chọn dịch vụ, ngày và giờ."
         }
+        # A simple rule: it counts bookings that start at the same time, not ones that overlap.
         cell    = check-hour
         version = 1
         icon    = "read-data"
