@@ -3,48 +3,48 @@ namespace hoaison
 # Who works at the spa. Addresses are names of secrets, never an address in a file.
 
 department FrontDesk {
-    key = "front_desk"
+    key   = "front_desk"
     title = { vi: "Lễ tân", en: "Front desk" }
 }
 department Therapists {
-    key = "therapists"
+    key   = "therapists"
     title = { vi: "Kỹ thuật viên", en: "Therapists" }
 }
 department Marketing {
-    key = "marketing"
+    key   = "marketing"
     title = { vi: "Marketing", en: "Marketing" }
 }
 export const DEPARTMENTS = [FrontDesk, Therapists, Marketing]
 
 policy HandlesComplaints {
-    title = { vi: "Xử lý khiếu nại", en: "Handle complaints" }
+    title       = { vi: "Xử lý khiếu nại", en: "Handle complaints" }
     description = "Nhận phiếu khiếu nại và duyệt lời xin lỗi."
-    extends = ["staff"]
+    extends     = ["staff"]
 }
 policy ApprovesPosts {
-    title = { vi: "Duyệt bài đăng", en: "Approve posts" }
+    title       = { vi: "Duyệt bài đăng", en: "Approve posts" }
     description = "Duyệt bài trước khi đăng lên Trang."
-    extends = ["staff"]
+    extends     = ["staff"]
 }
 export const POLICIES = [HandlesComplaints, ApprovesPosts]
 
 user SpaManager {
-    key = "quan-ly"
-    email = secret("HOAISON_MANAGER_EMAIL")
-    role = "manager"
+    key        = "quan-ly"
+    email      = secret("HOAISON_MANAGER_EMAIL")
+    role       = "manager"
     department = FrontDesk
-    policies = [HandlesComplaints, ApprovesPosts]
+    policies   = [HandlesComplaints, ApprovesPosts]
 }
 user Receptionist {
-    key = "le-tan"
-    email = secret("HOAISON_RECEPTION_EMAIL")
-    role = "staff"
+    key        = "le-tan"
+    email      = secret("HOAISON_RECEPTION_EMAIL")
+    role       = "staff"
     department = FrontDesk
 }
 user Marketer {
-    key = "marketing"
-    email = secret("HOAISON_MARKETING_EMAIL")
-    role = "staff"
+    key        = "marketing"
+    email      = secret("HOAISON_MARKETING_EMAIL")
+    role       = "staff"
     department = Marketing
 }
 export const USERS = [SpaManager, Receptionist, Marketer]

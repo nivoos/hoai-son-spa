@@ -2,22 +2,34 @@ namespace hoaison
 
 # PUBLIC is the only layer an answer to a customer is written from.
 document About {
-    area = "public"
-    title = { vi: "Về Hoài Sơn Spa", en: "About Hoai Son Spa" }
+    area   = "public"
+    title  = { vi: "Về Hoài Sơn Spa", en: "About Hoai Son Spa" }
     source = brainFile("./about.md")
 }
 document HouseRules {
-    area = "internal"
-    title = { vi: "Quy định nội bộ", en: "House rules" }
+    area   = "internal"
+    title  = { vi: "Quy định nội bộ", en: "House rules" }
     source = brainFile("./house-rules.md")
 }
 agent-document Voice {
-    kind = "voice"
+    kind  = "voice"
     title = { vi: "Giọng nói với khách", en: "Voice" }
-    text = "Xưng em, gọi khách là anh hoặc chị. Câu ngắn, mỗi lần hỏi một câu."
+    text  = "Xưng em, gọi khách là anh hoặc chị. Câu ngắn, mỗi lần hỏi một câu."
 }
 agent-document Never {
-    kind = "prohibition"
+    kind  = "prohibition"
     title = { vi: "AI không được làm", en: "Never" }
-    text = "Không chẩn đoán bệnh. Không hứa khỏi. Không tự giảm giá hay tặng buổi."
+    text  = "Không chẩn đoán bệnh. Không hứa khỏi. Không tự giảm giá hay tặng buổi."
+}
+
+# One document of an agent's own layer belongs to one agent only.
+agent-document CareRule {
+    kind  = "rule"
+    title = { vi: "Khi khách không vui", en: "When a guest is unhappy" }
+    text  = "Xin lỗi trước, hỏi rõ chuyện gì sau. Đỏ rát, dị ứng hoặc đau thì báo quản lý ngay."
+}
+agent-document PostRule {
+    kind  = "rule"
+    title = { vi: "Viết bài", en: "Writing a post" }
+    text  = "Bài ngắn, ấm áp, chỉ nêu giá có trong bảng giá. Không hứa quà hay giảm giá."
 }

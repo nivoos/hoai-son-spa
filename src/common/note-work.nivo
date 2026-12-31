@@ -4,14 +4,16 @@ use CardRenewed, ComplaintClosed, PostPublished, ReminderSent, ReplySent, VisitB
 
 cell note-work {
     version = 1
-    title = { vi: "Ghi nhận việc đã xong", en: "Note a finished piece of work" }
-    icon = "record"
+    title   = { vi: "Ghi nhận việc đã xong", en: "Note a finished piece of work" }
+    icon    = "record"
     input {
         kind = one_of("reply", "booking", "reminder", "complaint", "card", "post")
-        of = text(0, 200)
+        of   = text(10000)
     }
-    output { told = bool() }
-    reads = []
+    output {
+        told = bool()
+    }
+    reads    = []
     mutation = "events.emit"
 
     run(input, reach) {

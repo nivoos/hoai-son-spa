@@ -10,22 +10,22 @@ use Booking, Complaint, PackageCard, Prices, Treatment from "./objects.nivo"
 use Reception from "./reception/reception.agent.nivo"
 
 room FrontRoom {
-    key = "le-tan"
-    name = "Lễ tân"
+    key     = "le-tan"
+    name    = "Lễ tân"
     purpose = "Khách cần người trả lời và lịch trong ngày."
-    agents = [Reception]
+    agents  = [Reception]
 }
 room CareRoom {
-    key = "cham-soc"
-    name = "Chăm sóc khách"
+    key     = "cham-soc"
+    name    = "Chăm sóc khách"
     purpose = "Khiếu nại và thẻ liệu trình sắp hết."
-    agents = [Care]
+    agents  = [Care]
 }
 room PostRoom {
-    key = "marketing"
-    name = "Marketing"
+    key     = "marketing"
+    name    = "Marketing"
     purpose = "Bài đang viết và chờ duyệt."
-    agents = [MarketingAgent]
+    agents  = [MarketingAgent]
 }
 
 harness SpaHarness {
@@ -38,19 +38,19 @@ harness SpaHarness {
 }
 
 workspace SpaWorkspace {
-    title = { vi: "Hoài Sơn Spa", en: "Hoai Son Spa" }
-    locale = { timeZone: "Asia/Ho_Chi_Minh", language: "vi" }
+    title       = { vi: "Hoài Sơn Spa", en: "Hoai Son Spa" }
+    locale      = { timeZone: "Asia/Ho_Chi_Minh", language: "vi" }
     departments = DEPARTMENTS
-    agents = [Reception, Care, MarketingAgent]
-    users = USERS
-    rooms = [FrontRoom, CareRoom, PostRoom]
-    brain = [About, HouseRules]
-    objects = [Treatment, Booking, PackageCard, Complaint]
-    records = [Prices]
-    settings = [setting(CheckHour, { beds: 3 })]
-    harness = SpaHarness
+    agents      = [Reception, Care, MarketingAgent]
+    users       = USERS
+    rooms       = [FrontRoom, CareRoom, PostRoom]
+    brain       = [About, HouseRules]
+    objects     = [Treatment, Booking, PackageCard, Complaint]
+    records     = [Prices]
+    settings    = [setting(CheckHour, { beds: 3 })]
+    harness     = SpaHarness
     ai {
-        chat = [SpaChat]
+        chat       = [SpaChat]
         embeddings = SpaEmbeddings
     }
 }

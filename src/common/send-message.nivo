@@ -4,21 +4,23 @@ namespace hoaison
 # so every step that uses this cell asks a person first.
 cell send-message {
     version = 1
-    title = { vi: "Gửi tin cho khách", en: "Send a message to the customer" }
-    icon = "send-message"
+    title   = { vi: "Gửi tin cho khách", en: "Send a message to the customer" }
+    icon    = "send-message"
     input {
-        provider = text(1, 40)
-        to = text(1, 200)
-        text = text(1500)
+        provider = text(10000)
+        to       = text(10000)
+        text     = text(1500)
     }
-    output { messageId = text(200) }
-    reads = []
+    output {
+        messageId = text(200)
+    }
+    reads    = []
     mutation = "contact_message.send"
-    refusals = ["route_held", "contact_erased", "window_closed"]
+    refusals = ["route_held", "contact_erased"]
 
     run(input, reach) {
         if (input.text.trim() === "") return reach.stop({ vi: "Tin trống thì không gửi.", en: "An empty message is not sent." })
-        const { result, error } = reach.call<ContactMessageSend>("contact_message.send", { provider: input.provider, to: input.to, text: input.text, onWindowClosed: "answer" })
+        const { result, error } = reach.call<ContactMessageSend>("contact_message.send", { provider: input.provider, to: input.to, text: input.text })
         if (error) throw error
         return { messageId: result.messageId ?? "" }
     }

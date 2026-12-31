@@ -14,7 +14,7 @@ object Treatment {
 
 object Booking {
     title = { vi: "Lịch hẹn", en: "Booking" }
-    role = "appointment"
+    role  = "appointment"
 
     field guest { vi: "Khách", en: "Guest" } = text(1, 120)
     field phone { vi: "Số điện thoại", en: "Phone" } indexed = text(6, 20)
@@ -25,8 +25,8 @@ object Booking {
     field senderId { vi: "Địa chỉ chat", en: "Chat address" } = text(0, 200)
     field reminded { vi: "Đã nhắc", en: "Reminded" } indexed = bool()
     field status { vi: "Trạng thái", en: "Status" } indexed {
-        booked = { vi: "Đã đặt", en: "Booked" }
-        done = { vi: "Đã làm", en: "Done" }
+        booked    = { vi: "Đã đặt", en: "Booked" }
+        done      = { vi: "Đã làm", en: "Done" }
         cancelled = { vi: "Đã hủy", en: "Cancelled" }
     }
 }
@@ -40,6 +40,7 @@ object PackageCard {
     field treatment { vi: "Dịch vụ", en: "Treatment" } = text(1, 120)
     field total { vi: "Tổng số buổi", en: "Visits bought" } = int(1, 100)
     field used { vi: "Đã dùng", en: "Visits used" } = int(0, 100)
+    field left { vi: "Còn lại", en: "Visits left" } = int(0, 100)
     field provider { vi: "Kênh", en: "Channel" } = text(0, 40)
     field senderId { vi: "Địa chỉ chat", en: "Chat address" } = text(0, 200)
 }
@@ -54,14 +55,14 @@ object Complaint {
         normal = { vi: "Thường", en: "Normal" }
     }
     field status { vi: "Trạng thái", en: "Status" } indexed {
-        open = { vi: "Đang xử lý", en: "Open" }
+        open   = { vi: "Đang xử lý", en: "Open" }
         closed = { vi: "Đã xong", en: "Closed" }
     }
 }
 
 # The price list is a set of rows of Treatment. Every price is invented.
 records Prices of Treatment {
-    by = "code"
+    by       = "code"
     onDeploy = "create-missing"
     rows = [
         { code: "massage-60", name: "Massage thư giãn 60 phút", price: 320000, minutes: 60, active: true },

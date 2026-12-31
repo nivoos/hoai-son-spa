@@ -4,63 +4,75 @@ namespace hoaison
 
 event ReplySent {
     version = 1
-    title = { vi: "Đã trả lời khách", en: "A customer was answered" }
-    data { of = text(0, 200) }
+    title   = { vi: "Đã trả lời khách", en: "A customer was answered" }
+    data {
+        of = text(10000)
+    }
 }
 event VisitBooked {
     version = 1
-    title = { vi: "Đã đặt một lịch hẹn", en: "A visit was booked" }
-    data { of = text(0, 200) }
+    title   = { vi: "Đã đặt một lịch hẹn", en: "A visit was booked" }
+    data {
+        of = text(10000)
+    }
 }
 event ReminderSent {
     version = 1
-    title = { vi: "Đã nhắc lịch", en: "A reminder was sent" }
-    data { of = text(0, 200) }
+    title   = { vi: "Đã nhắc lịch", en: "A reminder was sent" }
+    data {
+        of = text(10000)
+    }
 }
 event ComplaintClosed {
     version = 1
-    title = { vi: "Đã xử lý khiếu nại", en: "A complaint was closed" }
-    data { of = text(0, 200) }
+    title   = { vi: "Đã xử lý khiếu nại", en: "A complaint was closed" }
+    data {
+        of = text(10000)
+    }
 }
 event CardRenewed {
     version = 1
-    title = { vi: "Khách mua tiếp thẻ", en: "A card was renewed" }
-    data { of = text(0, 200) }
+    title   = { vi: "Khách mua tiếp thẻ", en: "A card was renewed" }
+    data {
+        of = text(10000)
+    }
 }
 event PostPublished {
     version = 1
-    title = { vi: "Đã đăng một bài", en: "A post was published" }
-    data { of = text(0, 200) }
+    title   = { vi: "Đã đăng một bài", en: "A post was published" }
+    data {
+        of = text(10000)
+    }
 }
 
 metric RepliesSent {
-    from = ReplySent
-    label = { vi: "Khách đã được trả lời", en: "Customers answered" }
+    from      = ReplySent
+    label     = { vi: "Khách đã được trả lời", en: "Customers answered" }
     aggregate = "sum"
 }
 metric VisitsBooked {
-    from = VisitBooked
-    label = { vi: "Lịch hẹn mới", en: "Visits booked" }
+    from      = VisitBooked
+    label     = { vi: "Lịch hẹn mới", en: "Visits booked" }
     aggregate = "sum"
 }
 metric RemindersSent {
-    from = ReminderSent
-    label = { vi: "Lượt nhắc lịch", en: "Reminders sent" }
+    from      = ReminderSent
+    label     = { vi: "Lượt nhắc lịch", en: "Reminders sent" }
     aggregate = "sum"
 }
 metric ComplaintsClosed {
-    from = ComplaintClosed
-    label = { vi: "Khiếu nại đã xử lý", en: "Complaints closed" }
+    from      = ComplaintClosed
+    label     = { vi: "Khiếu nại đã xử lý", en: "Complaints closed" }
     aggregate = "sum"
 }
 metric CardsRenewed {
-    from = CardRenewed
-    label = { vi: "Thẻ mua tiếp", en: "Cards renewed" }
+    from      = CardRenewed
+    label     = { vi: "Thẻ mua tiếp", en: "Cards renewed" }
     aggregate = "sum"
 }
 metric PostsPublished {
-    from = PostPublished
-    label = { vi: "Bài đã đăng", en: "Posts published" }
+    from      = PostPublished
+    label     = { vi: "Bài đã đăng", en: "Posts published" }
     aggregate = "sum"
 }
 export const METRICS = [RepliesSent, VisitsBooked, RemindersSent, ComplaintsClosed, CardsRenewed, PostsPublished]

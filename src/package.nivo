@@ -21,11 +21,11 @@ export const PUBLIC_FACTS = {
 }
 
 package HoaiSonSpa {
-    package = { key: PACKAGE_KEY, version: "0.1.0", author: "nivo" }
-    cells = [ReadMessage, CheckHour, WriteBooking, FindTomorrow, MarkReminded, OpenComplaint, CloseComplaint, WriteApology, TakeVisit, DraftPost, PublishPost, SendMessage, NoteWork, ReplySent, VisitBooked, ReminderSent, ComplaintClosed, CardRenewed, PostPublished]
-    catalogue = [SocialMessageReceived, SocialPostPublish]
-    policies = POLICIES
-    metrics = METRICS
-    workspaces = [SpaWorkspace]
+    package     = { key: PACKAGE_KEY, version: "0.1.0", author: "nivo" }
+    cells       = [ReadMessage, CheckHour, WriteBooking, FindTomorrow, MarkReminded, OpenComplaint, CloseComplaint, WriteApology, TakeVisit, DraftPost, PublishPost, SendMessage, NoteWork, ReplySent, VisitBooked, ReminderSent, ComplaintClosed, CardRenewed, PostPublished]
+    catalogue   = [SocialMessageReceived, SocialPostPublish]
+    policies    = POLICIES
+    metrics     = METRICS
+    workspaces  = [SpaWorkspace]
     publicFacts = PUBLIC_FACTS
 }

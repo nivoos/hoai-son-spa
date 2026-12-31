@@ -9,41 +9,51 @@ type Draft {
     text = text(1, 1200)
 }
 
+type PostResult {
+    published = bool()
+    url       = text(10000)
+}
+
 workflow weekly-post {
-    version = 1
-    title = { vi: "Bài đăng hằng tuần", en: "The weekly post" }
+    version     = 1
+    title       = { vi: "Bài đăng hằng tuần", en: "The weekly post" }
     description = { vi: "Sáng thứ Hai, AI viết nháp từ bảng giá. Người duyệt rồi mới đăng.", en: "Every Monday the AI drafts from the price list. A person approves, then it goes out." }
-    icon = "publish-post"
-    subject = Subject.each
+    icon        = "publish-post"
+    subject     = Subject.each
     state {
-        day = text(10, 10)
-        draft = Draft
+        day    = text(10, 10)
+        draft  = Draft
+        result = PostResult
     }
 
     step write-draft {
         title = { vi: "AI viết nháp", en: "The AI drafts" }
         door {
-            data { day = text(10, 10) }
+            data {
+                day = text(10, 10)
+            }
             title = { vi: "Viết bài tuần này", en: "Write this week's post" }
-            on schedule Cron.weekly("mon", "09:00") { map = { day: tick.day } }
+            on schedule Cron.weekly("mon", "09:00") {
+                map = { day: tick.day }
+            }
         }
-        cell = draft-post
+        cell    = draft-post
         version = 1
-        icon = "ai-write"
+        icon    = "ai-write"
         input {
             day = state.day
         }
-        output = Draft
-        reads = ["object.query"]
+        output   = Draft
+        reads    = ["object.query"]
         mutation = "model.generate"
-        model = { model: "auto", effort: "balanced" }
+        model    = { model: "auto", effort: "balanced" }
         fallback = { text: "Tuần này Hoài Sơn Spa mở cửa từ 9:00 đến 21:00. Nhắn mình để giữ giờ nhé." }
 
         run(input, reach) {
             const listed = reach.objects(Treatment).query({ where: { active: true }, limit: 20 })
             if (listed.error) throw listed.error
             const prices = listed.result.items.map((row) => ({ name: row.values.name, price: row.values.price }))
-            const { result, error } = reach.call<ModelGenerate<Out>>("model.generate", {
+            const { result, error } = reach.call<ModelGenerate<z.infer<typeof Draft>>>("model.generate", {
                 prompt: "Write one short, warm Vietnamese post for the Facebook page of Hoai Son Spa for the week of data.day. Use only names and prices from data.prices. Promise no discount and no gift.",
                 data: { day: input.day, prices },
             })
@@ -56,18 +66,18 @@ workflow weekly-post {
     }
 
     step publish {
-        title = { vi: "Đăng lên Trang", en: "Publish to the Page" }
-        cell = publish-post
+        title   = { vi: "Đăng lên Trang", en: "Publish to the Page" }
+        cell    = publish-post
         version = 1
-        icon = "send-message"
+        icon    = "send-message"
         input {
             text = state.draft.text
         }
-        output { url = text(10000) }
+        output = PostResult
         settings {
             account = text(0, 100, "")
         }
-        reads = []
+        reads    = []
         mutation = "social.post.publish"
 
         run(input, reach) {
@@ -75,20 +85,27 @@ workflow weekly-post {
             const { result, error } = reach.call<typeof SocialPostPublish>("social.post.publish", { kind: "text", text: input.text, media: [], targets: [{ account: reach.settings.account }] })
             if (error) throw error
             const first = result.output.results[0]
-            if (first?.status === "refused") return reach.stop({ vi: "Trang từ chối bài đăng.", en: "The Page refused the post." })
-            return { url: first?.output?.url ?? "" }
+            return { published: first !== undefined && first.status !== "refused", url: first?.output?.url ?? "" }
         }
 
+        into     = result
         approval = { by: [ApprovesPosts], timeout: 48h, atInstall: "ask" }
-        next = after-publish
+        next     = after-publish
     }
 
     after after-publish {
         title = { vi: "Bài đã đăng chưa?", en: "Was it published?" }
-        of = publish
-        done -> note-post { vi: "Đã đăng", en: "Published" }
+        of    = publish
+        done     -> went-out { vi: "Đã duyệt", en: "Approved" }
         declined -> dropped { vi: "Không duyệt", en: "Declined" }
-        timeout -> dropped { vi: "Quá 48 giờ", en: "48 hours passed" }
+        timeout  -> forgotten { vi: "Quá 48 giờ", en: "48 hours passed" }
+    }
+
+    if went-out {
+        title = { vi: "Trang có nhận bài không?", en: "Did the Page take it?" }
+        when  = state.result.published
+        yes -> note-post { vi: "Đã đăng", en: "Published" }
+        no  -> dropped { vi: "Trang từ chối", en: "Refused" }
     }
 
     step note-post {
@@ -98,5 +115,6 @@ workflow weekly-post {
     }
 
     end published = { vi: "Đã đăng", en: "Published" }
-    end dropped = { vi: "Bỏ bài này", en: "Dropped" }
+    end dropped   = { vi: "Bỏ bài này", en: "Dropped" }
+    end forgotten = { vi: "Quá hạn duyệt", en: "Nobody approved in time" }
 }

@@ -10,12 +10,12 @@ use BookTreatment from "./book-treatment.nivo"
 use RemindTomorrow from "./remind-tomorrow.nivo"
 
 tab MessagesTab {
-    key = "messages"
+    key   = "messages"
     title = { vi: "Khách nhắn", en: "Messages" }
-    view = views.runs({ workflow: AnswerMessage })
+    view  = views.runs({ workflow: AnswerMessage })
 }
 tab BookingsTab {
-    key = "bookings"
+    key   = "bookings"
     title = { vi: "Lịch hẹn", en: "Bookings" }
     view = views.table({
         object: Booking,
@@ -24,23 +24,23 @@ tab BookingsTab {
     })
 }
 tab RemindersTab {
-    key = "reminders"
+    key   = "reminders"
     title = { vi: "Nhắc lịch", en: "Reminders" }
-    view = views.runs({ workflow: RemindTomorrow })
+    view  = views.runs({ workflow: RemindTomorrow })
 }
 workbench ReceptionDesk {
-    tabs = [MessagesTab, BookingsTab, RemindersTab]
+    tabs         = [MessagesTab, BookingsTab, RemindersTab]
     waitingCount = { approvals: true }
 }
 
 agent Reception {
-    version = 1
-    title = { vi: "Lễ tân", en: "Reception" }
-    role = { vi: "Trả lời tin nhắn, đặt lịch và nhắc lịch", en: "Answers, books and reminds" }
+    version    = 1
+    title      = { vi: "Lễ tân", en: "Reception" }
+    role       = { vi: "Trả lời tin nhắn, đặt lịch và nhắc lịch", en: "Answers, books and reminds" }
     department = FrontDesk
-    brain = [Voice, Never]
-    workflows = [AnswerMessage, BookTreatment, RemindTomorrow]
-    providers = [SpaZalo]
+    brain      = [Voice, Never]
+    workflows  = [AnswerMessage, BookTreatment, RemindTomorrow]
+    providers  = [SpaZalo]
     cardFigures = [
         { key: "a", label: { vi: "Đã trả lời", en: "Answered" }, metric: RepliesSent, goodWhen: "up" },
         { key: "b", label: { vi: "Lịch mới", en: "Booked" }, metric: VisitsBooked, goodWhen: "up" },
