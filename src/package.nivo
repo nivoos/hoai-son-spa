@@ -1,0 +1,31 @@
+namespace hoaison
+
+use SocialMessageReceived from "@starci/nivoos-capabilities/social/events/message-received.event"
+use SocialPostPublish from "@starci/nivoos-capabilities/social/capabilities/post-publish.capability"
+use NoteWork from "./common/note-work.nivo"
+use SendMessage from "./common/send-message.nivo"
+use ReadMessage from "./reception/answer-message.nivo"
+use CheckHour, WriteBooking from "./reception/book-treatment.nivo"
+use FindTomorrow, MarkReminded from "./reception/remind-tomorrow.nivo"
+use CloseComplaint, OpenComplaint, WriteApology from "./care/handle-complaint.nivo"
+use TakeVisit from "./care/package-visit.nivo"
+use DraftPost, PublishPost from "./marketing/weekly-post.nivo"
+use CardRenewed, ComplaintClosed, METRICS, PostPublished, ReminderSent, ReplySent, VisitBooked from "./events.nivo"
+use POLICIES from "./people.nivo"
+use SpaWorkspace from "./workspace.nivo"
+use PACKAGE_KEY from "./package-key.ts"
+
+export const PUBLIC_FACTS = {
+    dev: { HOAISON_ZALO_APP_ID: "000000", HOAISON_META_APP_ID: "000000000", HOAISON_META_PAGE_ID: "000000000" },
+    prod: { HOAISON_ZALO_APP_ID: "PLACEHOLDER", HOAISON_META_APP_ID: "PLACEHOLDER", HOAISON_META_PAGE_ID: "PLACEHOLDER" },
+}
+
+package HoaiSonSpa {
+    package = { key: PACKAGE_KEY, version: "0.1.0", author: "nivo" }
+    cells = [ReadMessage, CheckHour, WriteBooking, FindTomorrow, MarkReminded, OpenComplaint, CloseComplaint, WriteApology, TakeVisit, DraftPost, PublishPost, SendMessage, NoteWork, ReplySent, VisitBooked, ReminderSent, ComplaintClosed, CardRenewed, PostPublished]
+    catalogue = [SocialMessageReceived, SocialPostPublish]
+    policies = POLICIES
+    metrics = METRICS
+    workspaces = [SpaWorkspace]
+    publicFacts = PUBLIC_FACTS
+}
