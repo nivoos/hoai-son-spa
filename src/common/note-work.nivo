@@ -1,0 +1,23 @@
+namespace hoaison
+
+use CardRenewed, ComplaintClosed, PostPublished, ReminderSent, ReplySent, VisitBooked from "../events.nivo"
+
+cell note-work {
+    version = 1
+    title = { vi: "Ghi nhận việc đã xong", en: "Note a finished piece of work" }
+    icon = "record"
+    input {
+        kind = one_of("reply", "booking", "reminder", "complaint", "card", "post")
+        of = text(0, 200)
+    }
+    output { told = bool() }
+    reads = []
+    mutation = "events.emit"
+
+    run(input, reach) {
+        const events = { reply: ReplySent, booking: VisitBooked, reminder: ReminderSent, complaint: ComplaintClosed, card: CardRenewed, post: PostPublished }
+        const { result, error } = reach.emit(events[input.kind], { data: { of: input.of }, key: `${input.kind}:${input.of}` })
+        if (error) throw error
+        return { told: result.told > 0 }
+    }
+}

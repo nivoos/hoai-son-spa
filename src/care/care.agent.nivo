@@ -1,0 +1,39 @@
+namespace hoaison
+
+use SpaZalo from "../accounts.nivo"
+use Never, Voice from "../brain/brain.nivo"
+use Therapists from "../people.nivo"
+use CardsRenewed, ComplaintsClosed, RepliesSent from "../events.nivo"
+use HandleComplaint from "./handle-complaint.nivo"
+use PackageVisit from "./package-visit.nivo"
+
+tab ComplaintsTab {
+    key = "complaints"
+    title = { vi: "Khiếu nại", en: "Complaints" }
+    view = views.runs({ workflow: HandleComplaint })
+}
+tab CardsTab {
+    key = "cards"
+    title = { vi: "Thẻ liệu trình", en: "Package cards" }
+    view = views.runs({ workflow: PackageVisit })
+}
+workbench CareDesk {
+    tabs = [ComplaintsTab, CardsTab]
+    waitingCount = { approvals: true }
+}
+
+agent Care {
+    version = 1
+    title = { vi: "Chăm sóc khách", en: "Care" }
+    role = { vi: "Theo thẻ liệu trình và xử lý khiếu nại", en: "Looks after package cards and complaints" }
+    department = Therapists
+    brain = [Voice, Never]
+    workflows = [HandleComplaint, PackageVisit]
+    providers = [SpaZalo]
+    cardFigures = [
+        { key: "a", label: { vi: "Khiếu nại đã xong", en: "Complaints closed" }, metric: ComplaintsClosed, goodWhen: "up" },
+        { key: "b", label: { vi: "Thẻ mua tiếp", en: "Cards renewed" }, metric: CardsRenewed, goodWhen: "up" },
+        { key: "c", label: { vi: "Đã trả lời", en: "Answered" }, metric: RepliesSent, goodWhen: "up" },
+    ]
+    workbench = CareDesk
+}

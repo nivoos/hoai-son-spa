@@ -1,0 +1,192 @@
+namespace hoaison
+
+use Complaint from "../objects.nivo"
+use HandlesComplaints from "../people.nivo"
+use NoteWork from "../common/note-work.nivo"
+use SendMessage from "../common/send-message.nivo"
+
+type ComplaintInput {
+    who = text(1, 120)
+    what = text(1, 1000)
+    urgent = bool(false)
+    provider = text(0, 40, "")
+    senderId = text(0, 200, "")
+}
+
+type ComplaintOutcome {
+    settled = bool()
+}
+
+# A person writes the apology, with an AI beside them.
+form-cell write-apology {
+    version = 1
+    title = { vi: "Viết lời xin lỗi", en: "Write the apology" }
+    input { what = text(1, 1000) }
+    output { text = text(1, 1000) }
+    brief = "Viết một lời xin lỗi ngắn, chân thành cho khách của Hoài Sơn Spa. Không hứa hoàn tiền hay tặng gì nếu chưa được quản lý đồng ý."
+    with = ["nivo-ai", "nobody"]
+}
+
+workflow handle-complaint {
+    version = 1
+    title = { vi: "Xử lý khiếu nại", en: "Handle a complaint" }
+    description = { vi: "Ghi phiếu, người có quyền quyết định, lời xin lỗi chờ duyệt. Quá hạn thì quản lý được báo.", en: "Writes the complaint, a person decides, an apology waits for a yes. A late one reaches the managers." }
+    icon = "process-order"
+    subject = Subject.each
+    state {
+        who = text(1, 120)
+        what = text(1, 1000)
+        urgent = bool()
+        provider = text(0, 40)
+        senderId = text(0, 200)
+        opened = z.strictObject({ complaintId: idOf(Complaint) })
+        apology = z.strictObject({ text: z.string().min(1).max(1000) })
+    }
+
+    step open {
+        title = { vi: "Ghi phiếu khiếu nại", en: "Open the complaint" }
+        door {
+            data = ComplaintInput
+            title = { vi: "Ghi một khiếu nại", en: "New complaint" }
+            whenToUse = "Khi khách phàn nàn, qua tin nhắn, điện thoại hoặc tại quầy."
+        }
+        cell = open-complaint
+        version = 1
+        icon = "write-data"
+        input {
+            who = state.who
+            what = state.what
+            urgent = state.urgent
+        }
+        output { complaintId = id(Complaint) }
+        reads = []
+        mutation = "object.create"
+
+        run(input, reach) {
+            const { result, error } = reach.objects(Complaint).create({ who: input.who, what: input.what, level: input.urgent ? "urgent" : "normal", status: "open" })
+            if (error) throw error
+            return { complaintId: result.id }
+        }
+
+        into = opened
+        next = decide
+    }
+
+    ask decide {
+        title = { vi: "Xử lý khiếu nại này thế nào?", en: "What do we do about this?" }
+        by = [HandlesComplaints]
+        choice apologise = { vi: "Gửi lời xin lỗi", en: "Send an apology" }
+        choice settled = { vi: "Đã giải quyết trực tiếp", en: "Settled in person" }
+        row { vi: "Khách", en: "Who" } = state.who
+        row { vi: "Nội dung", en: "What" } = state.what
+        timeout = 4h
+        next = after-decide
+    }
+
+    after after-decide {
+        title = { vi: "Đã có hướng xử lý chưa?", en: "Is there a decision?" }
+        of = decide
+        apologise -> has-chat { vi: "Xin lỗi", en: "Apologise" }
+        settled -> close { vi: "Đã xong", en: "Settled" }
+        timeout -> escalate { vi: "Quá 4 giờ", en: "4 hours passed" }
+    }
+
+    ask escalate {
+        title = { vi: "Khiếu nại quá hạn, cần quản lý", en: "A late complaint needs a manager" }
+        by = ["manager"]
+        choice settled = { vi: "Tôi đã giải quyết", en: "I have settled it" }
+        choice keep = { vi: "Giữ phiếu mở, xử lý sau", en: "Keep it open" }
+        row { vi: "Khách", en: "Who" } = state.who
+        row { vi: "Nội dung", en: "What" } = state.what
+        timeout = 24h
+        next = after-escalate
+    }
+
+    after after-escalate {
+        title = { vi: "Quản lý quyết định gì?", en: "What did the manager decide?" }
+        of = escalate
+        settled -> close
+        keep -> left-open
+        timeout -> left-open { vi: "Quá hạn", en: "Nobody" }
+    }
+
+    if has-chat {
+        title = { vi: "Nhắn được cho khách không?", en: "Can we message the guest?" }
+        when = state.senderId !== ""
+        yes -> draft { vi: "Có chat", en: "Chat" }
+        no -> escalate { vi: "Không, quản lý gọi", en: "No: a manager phones" }
+    }
+
+    form draft {
+        title = { vi: "Viết lời xin lỗi", en: "Write the apology" }
+        call = write-apology { what: state.what }
+        into = apology
+        by = [HandlesComplaints]
+        timeout = 4h
+        next = after-draft
+    }
+
+    after after-draft {
+        title = { vi: "Viết xong chưa?", en: "Is it written?" }
+        of = draft
+        done -> apologise
+        declined -> escalate { vi: "Không viết", en: "Given up" }
+        timeout -> escalate { vi: "Quá hạn", en: "Late" }
+    }
+
+    step apologise {
+        title = { vi: "Gửi lời xin lỗi", en: "Send the apology" }
+        call = SendMessage { provider: state.provider, to: state.senderId, text: state.apology.text }
+        approval = { by: [HandlesComplaints], timeout: 4h, atInstall: "ask" }
+        next = after-apology
+    }
+
+    after after-apology {
+        title = { vi: "Lời xin lỗi đã đi chưa?", en: "Did the apology go?" }
+        of = apologise
+        done -> close { vi: "Đã gửi", en: "Sent" }
+        declined -> escalate { vi: "Không duyệt", en: "Declined" }
+        timeout -> escalate { vi: "Quá hạn", en: "Late" }
+        "refused:window_closed" -> escalate { vi: "Hết hạn nhắn", en: "Window closed" }
+        "refused:route_held" -> escalate { vi: "Người đang trả lời", en: "A person is answering" }
+        "refused:contact_erased" -> left-open { vi: "Khách đã xóa", en: "Erased" }
+    }
+
+    step close {
+        title = { vi: "Đóng phiếu", en: "Close the complaint" }
+        cell = close-complaint
+        version = 1
+        icon = "record"
+        input {
+            complaintId = state.opened.complaintId
+        }
+        output { complaintId = id(Complaint) }
+        reads = ["object.get"]
+        mutation = "object.update"
+
+        run(input, reach) {
+            const row = reach.objects(Complaint).get(input.complaintId)
+            if (row.error) throw row.error
+            const { error } = reach.objects(Complaint).update({ id: row.result.id, version: row.result.version, values: { status: "closed" } })
+            if (error) throw error
+            return { complaintId: input.complaintId }
+        }
+
+        next = note-closed
+    }
+
+    step note-closed {
+        title = { vi: "Ghi nhận đã xử lý", en: "Note it" }
+        call = NoteWork { kind: "complaint", of: state.opened.complaintId }
+        next = resolved
+    }
+
+    end resolved {
+        title = { vi: "Đã giải quyết", en: "Settled" }
+        output = { settled: true }
+    }
+    end left-open {
+        title = { vi: "Phiếu vẫn mở", en: "Left open" }
+        output = { settled: false }
+    }
+}

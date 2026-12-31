@@ -1,0 +1,134 @@
+namespace hoaison
+
+use PackageCard from "../objects.nivo"
+use NoteWork from "../common/note-work.nivo"
+use SendMessage from "../common/send-message.nivo"
+
+type CardNow {
+    guest = text(120)
+    phone = text(20)
+    treatment = text(120)
+    left = int(0)
+    provider = text(40)
+    senderId = text(200)
+}
+
+workflow package-visit {
+    version = 1
+    title = { vi: "Trừ một buổi trong thẻ", en: "Use one visit of a card" }
+    description = { vi: "Trừ một buổi. Còn hai buổi trở xuống thì mời khách mua tiếp, chờ ba ngày, rồi lễ tân gọi.", en: "Takes one visit. With two or fewer left it offers a new card, waits three days, then the desk phones." }
+    icon = "take-order"
+    subject = Subject.one(PackageCard)
+    state {
+        cardId = id(PackageCard)
+        card = CardNow
+    }
+
+    step use-visit {
+        title = { vi: "Trừ một buổi", en: "Take one visit" }
+        door {
+            data { cardId = id(PackageCard) }
+            title = { vi: "Khách vừa làm một buổi", en: "A visit was used" }
+            whenToUse = "Sau khi khách làm xong một buổi trong thẻ liệu trình."
+        }
+        cell = take-visit
+        version = 1
+        icon = "write-data"
+        input {
+            cardId = state.cardId
+        }
+        output = CardNow
+        reads = ["object.get"]
+        mutation = "object.update"
+
+        run(input, reach) {
+            const row = reach.objects(PackageCard).get(input.cardId)
+            if (row.error) throw row.error
+            const card = row.result.values
+            if (card.used >= card.total) return reach.stop({ vi: "Thẻ đã hết buổi, không trừ nữa.", en: "The card has no visit left." })
+            const used = card.used + 1
+            const { error } = reach.objects(PackageCard).update({ id: row.result.id, version: row.result.version, values: { used } })
+            if (error) throw error
+            return { guest: card.guest, phone: card.phone, treatment: card.treatment, left: card.total - used, provider: card.provider, senderId: card.senderId }
+        }
+
+        into = card
+        next = running-low
+    }
+
+    if running-low {
+        title = { vi: "Thẻ còn từ 2 buổi trở xuống?", en: "Two visits or fewer left?" }
+        when = state.card.left <= 2
+        yes -> has-chat { vi: "Sắp hết", en: "Running out" }
+        no -> counted { vi: "Còn nhiều", en: "Plenty left" }
+    }
+
+    if has-chat {
+        title = { vi: "Nhắn được cho khách không?", en: "Can we message the guest?" }
+        when = state.card.senderId !== ""
+        yes -> offer { vi: "Có chat", en: "Chat" }
+        no -> call-guest { vi: "Không, gọi điện", en: "No: phone" }
+    }
+
+    step offer {
+        title = { vi: "Mời khách mua tiếp", en: "Offer a new card" }
+        call = SendMessage { provider: state.card.provider, to: state.card.senderId, text: `Chào anh/chị ${state.card.guest}, thẻ ${state.card.treatment} còn ${state.card.left} buổi. Anh/chị có muốn mình chuẩn bị thẻ mới không ạ?` }
+        approval = { by: ["manager", "staff"], timeout: 24h, atInstall: "ask" }
+        next = after-offer
+    }
+
+    after after-offer {
+        title = { vi: "Lời mời đã gửi chưa?", en: "Did the offer go?" }
+        of = offer
+        done -> await-renewal { vi: "Đã gửi", en: "Sent" }
+        declined -> not-offered { vi: "Không mời", en: "Not offered" }
+        timeout -> call-guest { vi: "Quá hạn duyệt", en: "No answer in time" }
+        "refused:window_closed" -> call-guest { vi: "Hết hạn nhắn", en: "Window closed" }
+        "refused:route_held" -> call-guest { vi: "Người đang trả lời", en: "A person is answering" }
+        "refused:contact_erased" -> not-offered { vi: "Khách đã xóa", en: "Erased" }
+    }
+
+    wait await-renewal {
+        title = { vi: "Chờ khách mua tiếp", en: "Wait for the renewal" }
+        becomes PackageCard when record.values.total - record.values.used > 2 { }
+        timeout = 3d
+        next = after-wait
+    }
+
+    after after-wait {
+        title = { vi: "Khách đã mua tiếp chưa?", en: "Did they renew?" }
+        of = await-renewal
+        done -> note-renewed { vi: "Đã mua", en: "Renewed" }
+        timeout -> call-guest { vi: "Sau 3 ngày, gọi điện", en: "3 days: phone" }
+    }
+
+    ask call-guest {
+        title = { vi: "Gọi hỏi khách mua tiếp", en: "Phone about a new card" }
+        choice sold = { vi: "Khách mua tiếp", en: "They renew" }
+        choice later = { vi: "Để sau", en: "Not now" }
+        row { vi: "Khách", en: "Guest" } = state.card.guest
+        row { vi: "Số điện thoại", en: "Phone" } = state.card.phone
+        row { vi: "Buổi còn lại", en: "Visits left" } = String(state.card.left)
+        timeout = 48h
+        next = after-call
+    }
+
+    after after-call {
+        title = { vi: "Kết quả cuộc gọi?", en: "How did the call go?" }
+        of = call-guest
+        sold -> note-renewed { vi: "Mua tiếp", en: "Renewed" }
+        later -> not-offered { vi: "Để sau", en: "Later" }
+        timeout -> not-called { vi: "Quá hạn", en: "Nobody called" }
+    }
+
+    step note-renewed {
+        title = { vi: "Ghi nhận mua tiếp", en: "Note the renewal" }
+        call = NoteWork { kind: "card", of: state.card.phone }
+        next = renewed
+    }
+
+    end counted = { vi: "Đã trừ buổi", en: "Counted" }
+    end renewed = { vi: "Khách mua tiếp", en: "Renewed" }
+    end not-offered = { vi: "Không mời thêm", en: "No offer" }
+    end not-called = { vi: "Chưa ai gọi khách", en: "Nobody phoned" }
+}

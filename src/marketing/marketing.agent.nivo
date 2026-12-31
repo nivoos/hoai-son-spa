@@ -1,0 +1,34 @@
+namespace hoaison
+
+use SpaPage from "../accounts.nivo"
+use Never, Voice from "../brain/brain.nivo"
+use Marketing from "../people.nivo"
+use PostsPublished, RepliesSent, VisitsBooked from "../events.nivo"
+use WeeklyPost from "./weekly-post.nivo"
+
+tab PostsTab {
+    key = "posts"
+    title = { vi: "Bài đăng", en: "Posts" }
+    view = views.runs({ workflow: WeeklyPost })
+}
+workbench MarketingDesk {
+    tabs = [PostsTab]
+    waitingCount = { approvals: true }
+}
+
+agent MarketingAgent {
+    key = "hoaison.marketing"
+    version = 1
+    title = { vi: "Marketing", en: "Marketing" }
+    role = { vi: "Viết bài hằng tuần chờ duyệt", en: "Drafts the weekly post for approval" }
+    department = Marketing
+    brain = [Voice, Never]
+    workflows = [WeeklyPost]
+    providers = [SpaPage]
+    cardFigures = [
+        { key: "a", label: { vi: "Bài đã đăng", en: "Posts published" }, metric: PostsPublished, goodWhen: "up" },
+        { key: "b", label: { vi: "Lịch mới", en: "Booked" }, metric: VisitsBooked, goodWhen: "up" },
+        { key: "c", label: { vi: "Đã trả lời", en: "Answered" }, metric: RepliesSent, goodWhen: "up" },
+    ]
+    workbench = MarketingDesk
+}

@@ -1,0 +1,136 @@
+namespace hoaison
+
+use Booking, Treatment from "../objects.nivo"
+use NoteWork from "../common/note-work.nivo"
+
+type BookingWish {
+    guest = text(1, 120)
+    phone = text(6, 20)
+    treatment = text(1, 40)
+    day = text(10, 10)
+    time = text(5, 5)
+    provider = text(0, 40, "")
+    senderId = text(0, 200, "")
+}
+
+type Hour {
+    free = bool()
+    treatmentName = text(120)
+    taken = int(0)
+}
+
+workflow book-treatment {
+    version = 1
+    title = { vi: "Đặt lịch dịch vụ", en: "Book a treatment" }
+    description = { vi: "Lễ tân điền form. Giờ đó còn giường thì ghi lịch, hết thì người quyết định.", en: "The front desk fills the form. A free hour is booked; a full one waits for a person." }
+    icon = "calendar"
+    subject = Subject.each
+    state {
+        guest = text(1, 120)
+        phone = text(6, 20)
+        treatment = text(1, 40)
+        day = text(10, 10)
+        time = text(5, 5)
+        provider = text(0, 40)
+        senderId = text(0, 200)
+        hour = Hour
+    }
+
+    step check {
+        title = { vi: "Giờ đó còn chỗ không?", en: "Is the hour free?" }
+        door {
+            title = { vi: "Đặt một lịch hẹn", en: "Book a visit" }
+            data = BookingWish
+            whenToUse = "Khi khách đã chọn dịch vụ, ngày và giờ."
+        }
+        cell = check-hour
+        version = 1
+        icon = "calendar"
+        input {
+            treatment = state.treatment
+            day = state.day
+            time = state.time
+        }
+        output = Hour
+        settings {
+            beds = int(1, 20, 3)
+        }
+        reads = ["object.query"]
+
+        run(input, reach) {
+            const listed = reach.objects(Treatment).query({ where: { code: input.treatment, active: true }, limit: 1 })
+            if (listed.error) throw listed.error
+            const found = listed.result.items[0]?.values
+            if (found === undefined) return reach.stop({ vi: `Không có dịch vụ mã ${input.treatment}.`, en: `There is no treatment with the code ${input.treatment}.` })
+            const counted = reach.objects(Booking).count({ where: { day: input.day, time: input.time, status: "booked" } })
+            if (counted.error) throw counted.error
+            const taken = counted.result.count
+            return { free: taken < reach.settings.beds, treatmentName: found.name, taken }
+        }
+
+        into = hour
+        next = room
+    }
+
+    if room {
+        title = { vi: "Còn giường trống?", en: "Is a bed free?" }
+        when = state.hour.free
+        yes -> write { vi: "Còn chỗ", en: "Free" }
+        no -> ask-full { vi: "Đã kín", en: "Full" }
+    }
+
+    ask ask-full {
+        title = { vi: "Giờ này đã kín, vẫn nhận?", en: "This hour is full. Take it anyway?" }
+        choice take = { vi: "Vẫn nhận", en: "Take it" }
+        choice refuse = { vi: "Hẹn giờ khác", en: "Another hour" }
+        row { vi: "Khách", en: "Guest" } = state.guest
+        row { vi: "Ngày giờ", en: "When" } = `${state.day} ${state.time}`
+        row { vi: "Đã có", en: "Already booked" } = String(state.hour.taken)
+        timeout = 1h
+        next = after-full
+    }
+
+    after after-full {
+        title = { vi: "Có nhận thêm không?", en: "Taken or not?" }
+        of = ask-full
+        take -> write { vi: "Nhận", en: "Take" }
+        refuse -> not-booked { vi: "Từ chối", en: "Refused" }
+        timeout -> not-booked { vi: "Quá 1 giờ", en: "1 hour passed" }
+    }
+
+    step write {
+        title = { vi: "Ghi lịch hẹn", en: "Write the booking" }
+        cell = write-booking
+        version = 1
+        icon = "write-data"
+        input {
+            guest = state.guest
+            phone = state.phone
+            treatment = state.hour.treatmentName
+            day = state.day
+            time = state.time
+            provider = state.provider
+            senderId = state.senderId
+        }
+        output { bookingId = text(200) }
+        reads = []
+        mutation = "object.create"
+
+        run(input, reach) {
+            const { result, error } = reach.objects(Booking).create({ ...input, status: "booked", reminded: false })
+            if (error) throw error
+            return { bookingId: result.id }
+        }
+
+        next = note-booking
+    }
+
+    step note-booking {
+        title = { vi: "Ghi nhận lịch mới", en: "Note the booking" }
+        call = NoteWork { kind: "booking", of: `${state.phone} ${state.day} ${state.time}` }
+        next = booked
+    }
+
+    end booked = { vi: "Đã đặt lịch", en: "Booked" }
+    end not-booked = { vi: "Chưa đặt lịch", en: "Not booked" }
+}

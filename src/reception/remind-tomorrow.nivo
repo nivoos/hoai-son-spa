@@ -1,0 +1,146 @@
+namespace hoaison
+
+use Booking from "../objects.nivo"
+use NoteWork from "../common/note-work.nivo"
+use SendMessage from "../common/send-message.nivo"
+
+type Visit {
+    bookingId = text(1, 200)
+    guest = text(1, 120)
+    phone = text(6, 20)
+    treatment = text(1, 120)
+    time = text(5, 5)
+    provider = text(0, 40)
+    senderId = text(0, 200)
+}
+
+type Due {
+    visits = list(Visit, 50)
+}
+
+workflow remind-tomorrow {
+    version = 1
+    title = { vi: "Nhắc lịch ngày mai", en: "Remind tomorrow's guests" }
+    description = { vi: "Mỗi chiều 17:00, nhắc từng khách có lịch ngày mai. Mỗi tin chờ người đồng ý; khách không nhắn tin được thì lễ tân gọi.", en: "Every day at 17:00, reminds each guest of tomorrow. Each message waits for a yes; a guest without chat is phoned." }
+    icon = "calendar"
+    subject = Subject.each
+    state {
+        day = text(10, 10)
+        due = Due
+        visit = Visit
+    }
+
+    step find {
+        title = { vi: "Tìm lịch ngày mai", en: "Find tomorrow's bookings" }
+        door {
+            data {
+                day = text(10, 10)
+            }
+            title = { vi: "Nhắc lịch ngay", en: "Remind now" }
+            on schedule Cron.daily("17:00") { map = { day: tick.day } }
+        }
+        cell = find-tomorrow
+        version = 1
+        icon = "search"
+        input {
+            day = state.day
+        }
+        output = Due
+        reads = ["object.query"]
+
+        run(input, reach) {
+            const next = new Date(Date.parse(`${input.day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
+            const listed = reach.objects(Booking).query({ where: { day: next, status: "booked", reminded: false }, sort: { by: "time" }, limit: 50 })
+            if (listed.error) throw listed.error
+            const visits = listed.result.items.map((row) => ({ bookingId: row.id, guest: row.values.guest, phone: row.values.phone, treatment: row.values.treatment, time: row.values.time, provider: row.values.provider, senderId: row.values.senderId }))
+            return { visits }
+        }
+
+        into = due
+        next = each-visit
+    }
+
+    loop each-visit {
+        title = { vi: "Từng khách ngày mai", en: "Each guest of tomorrow" }
+        over = state.due.visits
+        item = visit
+        max = 50
+        body = has-chat
+        next = reminded
+    }
+
+    if has-chat {
+        title = { vi: "Khách này có chat không?", en: "Can we message this guest?" }
+        when = state.visit.senderId !== ""
+        yes -> remind { vi: "Có chat", en: "Chat" }
+        no -> phone { vi: "Gọi điện", en: "Phone" }
+    }
+
+    step remind {
+        title = { vi: "Gửi tin nhắc lịch", en: "Send the reminder" }
+        call = SendMessage { provider: state.visit.provider, to: state.visit.senderId, text: `Hoài Sơn Spa nhắc anh/chị ${state.visit.guest}: ngày mai ${state.visit.time} mình có lịch ${state.visit.treatment}. Cần đổi giờ cứ nhắn em nhé.` }
+        approval = { by: ["manager", "staff"], timeout: 2h, atInstall: "ask" }
+        next = after-remind
+    }
+
+    after after-remind {
+        title = { vi: "Tin nhắc đã tới chưa?", en: "Did the reminder arrive?" }
+        of = remind
+        done -> mark { vi: "Đã gửi", en: "Sent" }
+        declined -> each-visit { vi: "Không gửi", en: "Not sent" }
+        timeout -> phone { vi: "Quá 2 giờ, gọi điện", en: "2 hours, phone" }
+        "refused:window_closed" -> phone { vi: "Hết hạn nhắn", en: "Window closed" }
+        "refused:route_held" -> each-visit { vi: "Người đang trả lời", en: "A person is answering" }
+        "refused:contact_erased" -> each-visit { vi: "Khách đã xóa", en: "Erased" }
+    }
+
+    ask phone {
+        title = { vi: "Gọi điện nhắc khách", en: "Phone this guest" }
+        choice called = { vi: "Đã gọi được", en: "Reached" }
+        choice missed = { vi: "Không gọi được", en: "No answer" }
+        row { vi: "Khách", en: "Guest" } = state.visit.guest
+        row { vi: "Số điện thoại", en: "Phone" } = state.visit.phone
+        row { vi: "Giờ hẹn", en: "Time" } = state.visit.time
+        timeout = 2h
+        next = after-phone
+    }
+
+    after after-phone {
+        title = { vi: "Đã gọi được chưa?", en: "Was the guest reached?" }
+        of = phone
+        called -> mark { vi: "Đã gọi", en: "Reached" }
+        missed -> each-visit { vi: "Không được", en: "Missed" }
+        timeout -> each-visit { vi: "Quá 2 giờ", en: "2 hours" }
+    }
+
+    step mark {
+        title = { vi: "Đánh dấu đã nhắc", en: "Mark as reminded" }
+        cell = mark-reminded
+        version = 1
+        icon = "write-data"
+        input {
+            bookingId = state.visit.bookingId
+        }
+        output { bookingId = text(200) }
+        reads = ["object.get"]
+        mutation = "object.update"
+
+        run(input, reach) {
+            const row = reach.objects(Booking).get(input.bookingId)
+            if (row.error) throw row.error
+            const { error } = reach.objects(Booking).update({ id: row.result.id, version: row.result.version, values: { reminded: true } })
+            if (error) throw error
+            return { bookingId: input.bookingId }
+        }
+
+        next = note-reminder
+    }
+
+    step note-reminder {
+        title = { vi: "Ghi nhận đã nhắc", en: "Note the reminder" }
+        call = NoteWork { kind: "reminder", of: state.visit.bookingId }
+        next = each-visit
+    }
+
+    end reminded = { vi: "Đã nhắc xong", en: "Reminders done" }
+}
