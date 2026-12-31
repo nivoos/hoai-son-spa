@@ -7,6 +7,8 @@ A small NIVO package written in the `.nivo` language: blocks say what exists (ta
 
 [Tiếng Việt](#tiếng-việt)
 
+This example is written in `.nivo` to show the language. TypeScript works just as well: a package may use either one, or both, file by file.
+
 ## What is in it
 
 | workflow | how it starts | what it does |
@@ -85,6 +87,8 @@ To use a cell written elsewhere: `call = SendMessage { provider: …, to: …, t
 ## Tiếng Việt
 
 **Ví dụ hư cấu.** Đây là gói NIVO mẫu cho một spa tưởng tượng, viết bằng ngôn ngữ `.nivo`: các khối khai báo có gì (bảng, nhân viên AI, quy trình), còn phần trong `run` là TypeScript bình thường.
+
+Ví dụ này viết bằng `.nivo` để giới thiệu ngôn ngữ. Viết bằng TypeScript cũng được, hoặc dùng cả hai trong cùng một gói.
 
 Spa có sáu quy trình: trả lời khách nhắn tin, đặt lịch, nhắc lịch ngày mai, trừ buổi trong thẻ liệu trình, xử lý khiếu nại và đăng bài hằng tuần. Tin nào gửi cho khách, bài nào đăng lên Trang cũng phải có người đồng ý. Việc gì chờ người thì đều có hạn, và quá hạn thì vẫn có bước tiếp theo.
 
