@@ -1,0 +1,25 @@
+{
+  "name": "@example/hoai-son-spa",
+  "version": "0.1.0",
+  "private": true,
+  "description": "An invented spa, written in the .nivo language: an example NIVO package",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "compile": "nivo compile src --out build",
+    "check": "nivo check src",
+    "seed": "nivoos package build build/package.ts --out seed"
+  },
+  "dependencies": {
+    "@starci/nivoos-capabilities": "0.1.0",
+    "@starci/nivoos-provider-templates": "0.1.3",
+    "@starci/nivoos-sdk": "1.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@starci/nivo-compiler": "0.1.0",
+    "@starci/nivoos-cli": "0.1.3",
+    "@types/node": "22.20.4",
+    "typescript": "5.9.3"
+  }
+}

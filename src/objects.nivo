@@ -1,0 +1,73 @@
+namespace hoaison
+
+# The tables of the spa. Money is counted here, never guessed from a message.
+
+object Treatment {
+    title = { vi: "Dịch vụ", en: "Treatment" }
+
+    field code { vi: "Mã", en: "Code" } unique = text(1, 40)
+    field name { vi: "Tên dịch vụ", en: "Name" } = text(1, 120)
+    field price { vi: "Giá", en: "Price" } = money(0)
+    field minutes { vi: "Số phút", en: "Minutes" } = int(15, 240)
+    field active { vi: "Đang bán", en: "On sale" } indexed = bool()
+}
+
+object Booking {
+    title = { vi: "Lịch hẹn", en: "Booking" }
+    role = "appointment"
+
+    field guest { vi: "Khách", en: "Guest" } = text(1, 120)
+    field phone { vi: "Số điện thoại", en: "Phone" } indexed = text(6, 20)
+    field treatment { vi: "Dịch vụ", en: "Treatment" } = text(1, 120)
+    field day { vi: "Ngày", en: "Day" } indexed = text(10, 10)
+    field time { vi: "Giờ", en: "Time" } indexed = text(5, 5)
+    field provider { vi: "Kênh", en: "Channel" } = text(0, 40)
+    field senderId { vi: "Địa chỉ chat", en: "Chat address" } = text(0, 200)
+    field reminded { vi: "Đã nhắc", en: "Reminded" } indexed = bool()
+    field status { vi: "Trạng thái", en: "Status" } indexed {
+        booked = { vi: "Đã đặt", en: "Booked" }
+        done = { vi: "Đã làm", en: "Done" }
+        cancelled = { vi: "Đã hủy", en: "Cancelled" }
+    }
+}
+
+object PackageCard {
+    title = { vi: "Thẻ liệu trình", en: "Package card" }
+
+    field code { vi: "Mã thẻ", en: "Card code" } unique = text(1, 20)
+    field guest { vi: "Khách", en: "Guest" } = text(1, 120)
+    field phone { vi: "Số điện thoại", en: "Phone" } indexed = text(6, 20)
+    field treatment { vi: "Dịch vụ", en: "Treatment" } = text(1, 120)
+    field total { vi: "Tổng số buổi", en: "Visits bought" } = int(1, 100)
+    field used { vi: "Đã dùng", en: "Visits used" } = int(0, 100)
+    field provider { vi: "Kênh", en: "Channel" } = text(0, 40)
+    field senderId { vi: "Địa chỉ chat", en: "Chat address" } = text(0, 200)
+}
+
+object Complaint {
+    title = { vi: "Khiếu nại", en: "Complaint" }
+
+    field who { vi: "Khách", en: "Who" } indexed = text(1, 120)
+    field what { vi: "Nội dung", en: "What" } = text(1, 1000)
+    field level { vi: "Mức", en: "Level" } indexed {
+        urgent = { vi: "Khẩn", en: "Urgent" }
+        normal = { vi: "Thường", en: "Normal" }
+    }
+    field status { vi: "Trạng thái", en: "Status" } indexed {
+        open = { vi: "Đang xử lý", en: "Open" }
+        closed = { vi: "Đã xong", en: "Closed" }
+    }
+}
+
+# The price list is a set of rows of Treatment. Every price is invented.
+records Prices of Treatment {
+    by = "code"
+    onDeploy = "create-missing"
+    rows = [
+        { code: "massage-60", name: "Massage thư giãn 60 phút", price: 320000, minutes: 60, active: true },
+        { code: "massage-90", name: "Massage thư giãn 90 phút", price: 450000, minutes: 90, active: true },
+        { code: "facial-60", name: "Chăm sóc da mặt 60 phút", price: 380000, minutes: 60, active: true },
+        { code: "goi-duong-sinh", name: "Gội đầu dưỡng sinh 45 phút", price: 150000, minutes: 45, active: true },
+        { code: "ngam-chan", name: "Ngâm chân thảo dược 45 phút", price: 180000, minutes: 45, active: true },
+    ]
+}

@@ -1,0 +1,23 @@
+namespace hoaison
+
+# PUBLIC is the only layer an answer to a customer is written from.
+document About {
+    area = "public"
+    title = { vi: "Về Hoài Sơn Spa", en: "About Hoai Son Spa" }
+    source = brainFile("./about.md")
+}
+document HouseRules {
+    area = "internal"
+    title = { vi: "Quy định nội bộ", en: "House rules" }
+    source = brainFile("./house-rules.md")
+}
+agent-document Voice {
+    kind = "voice"
+    title = { vi: "Giọng nói với khách", en: "Voice" }
+    text = "Xưng em, gọi khách là anh hoặc chị. Câu ngắn, mỗi lần hỏi một câu."
+}
+agent-document Never {
+    kind = "prohibition"
+    title = { vi: "AI không được làm", en: "Never" }
+    text = "Không chẩn đoán bệnh. Không hứa khỏi. Không tự giảm giá hay tặng buổi."
+}
